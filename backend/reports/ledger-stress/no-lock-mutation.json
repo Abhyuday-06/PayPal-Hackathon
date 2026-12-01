@@ -1,0 +1,49 @@
+{
+  "label": "no-lock-mutation",
+  "config": {
+    "workers": 16,
+    "ops_per_worker": 100,
+    "mandates": 30,
+    "budget_cents": 15000,
+    "seed": 7,
+    "unsafe_no_lock": true,
+    "executor": "process",
+    "pool_size": null
+  },
+  "git_commit": "034917b59086f1d8836379030ec9801e289f17f1",
+  "postgres_version": "18.1",
+  "python": "3.12.14",
+  "cpu_count": 16,
+  "started_at": "2026-12-01T22:57:59.080198+00:00",
+  "totals": {
+    "ops": 1600,
+    "approvals": 205,
+    "budget_exceeded": 1395,
+    "cancels": 76,
+    "captures": 32
+  },
+  "duration_s": 70.106,
+  "throughput_ops_per_s": 22.82,
+  "approve_ms": {
+    "p50": 388.07,
+    "p95": 720.19,
+    "p99": 948.99
+  },
+  "op_ms": {
+    "p50": 634.34,
+    "p95": 1159.94,
+    "p99": 1836.21
+  },
+  "error_types": {},
+  "invariants": {
+    "overspent_budgets": 2,
+    "max_overspend_cents": 5000,
+    "lost_reservations": 0,
+    "phantom_reservations": 0,
+    "duplicate_approvals": 0,
+    "capture_mismatch": 0,
+    "unexpected_errors": 0,
+    "passed": false
+  },
+  "mutation_detected": true
+}
