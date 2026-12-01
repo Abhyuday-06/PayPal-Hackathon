@@ -1,0 +1,48 @@
+{
+  "label": "pooled-8",
+  "config": {
+    "workers": 16,
+    "ops_per_worker": 100,
+    "mandates": 30,
+    "budget_cents": 15000,
+    "seed": 8,
+    "unsafe_no_lock": false,
+    "executor": "process",
+    "pool_size": 8
+  },
+  "git_commit": "69c7177b2678dc1a3d169de95c592deaebfd252b",
+  "postgres_version": "18.1",
+  "python": "3.12.14",
+  "cpu_count": 16,
+  "started_at": "2026-12-01T23:04:01.260795+00:00",
+  "totals": {
+    "ops": 1600,
+    "approvals": 180,
+    "budget_exceeded": 1420,
+    "cancels": 54,
+    "captures": 43
+  },
+  "duration_s": 17.471,
+  "throughput_ops_per_s": 91.58,
+  "approve_ms": {
+    "p50": 105.05,
+    "p95": 143.57,
+    "p99": 203.03
+  },
+  "op_ms": {
+    "p50": 162.24,
+    "p95": 278.46,
+    "p99": 456.74
+  },
+  "error_types": {},
+  "invariants": {
+    "overspent_budgets": 0,
+    "max_overspend_cents": 0,
+    "lost_reservations": 0,
+    "phantom_reservations": 0,
+    "duplicate_approvals": 0,
+    "capture_mismatch": 0,
+    "unexpected_errors": 0,
+    "passed": true
+  }
+}

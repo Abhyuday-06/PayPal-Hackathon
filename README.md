@@ -30,6 +30,7 @@ The purchase mission supports goal-based planning across a small, server-owned s
 - Distinct owner and proposal-only agent credentials. Next.js sign-in uses a signed HttpOnly cookie and same-origin mutations.
 - Persistent payment leases, unknown-outcome reservations, read-only reconciliation, webhook signature verification/deduplication and saved-receipt replay.
 - PostgreSQL per-budget locks; external calls happen outside database locks. SQLite remains available for local simulation.
+- Ledger concurrency stress test (`python -m agentgate.stress`, 16 worker processes, 1,600 operations per run, 30 shared budgets, PostgreSQL 18.1 with SCRAM auth on a shared Windows laptop): 0 overspent budgets and 0 lost, phantom or duplicate approvals across 3 seeds. With the advisory locks removed, the same check found 2 overspent budgets (unpooled run) and 9 (pooled run). Reusing idle connections per process raised median throughput from 19.2 to 98.3 ops/s and median approve p95 from 683 ms to 134 ms. Reports are in `backend/reports/ledger-stress/`; a same-code control with pooling off measured 27.0 ops/s, so part of the spread is machine load. Details in [docs/BENCHMARK.md](docs/BENCHMARK.md).
 - Live model benchmark, raw JSON download, ten deterministic failure scenarios, configurable budgets and a responsive audit console.
 - Mission coverage checks cross-category planning, passing the primary cart's remaining budget to the second agent, optional complements, and API rejection of unsupported modes.
 - Actual $20 PayPal sandbox capture verified; replay returned the same receipt. APIMatic-generated PayPal Server SDK 2.4.0 performs authoritative order reads in the runtime adapter.
@@ -97,7 +98,7 @@ npm.cmd run typecheck
 npm.cmd run build
 ```
 
-Set `TEST_DATABASE_URL` to a dedicated test PostgreSQL database to include integration coverage. Tests create unique temporary schemas and drop only those schemas. GitHub Actions provisions PostgreSQL 17. Tests force simulation and an isolated API ledger; they never capture PayPal money or use the user's real credentials.
+Set `TEST_DATABASE_URL` to a dedicated test PostgreSQL database to include integration coverage. Tests create unique temporary schemas and drop only those schemas. GitHub Actions provisions PostgreSQL 17. Tests force simulation and an isolated API ledger; they never capture PayPal money or use the user's real credentials. To reproduce the ledger stress test against a dedicated database: `python -m agentgate.stress --database-url $TEST_DATABASE_URL --workers 16 --ops-per-worker 100 --pool-size 8 --output stress.json`.
 
 ## Demo and deployment
 

@@ -46,3 +46,17 @@ To reproduce from `backend`:
 ```
 
 This replaces the mission report with a new recorded run. Use `--output reports/another-run.json` to preserve the existing report. The Live benchmark view exposes the saved mission report and its raw JSON separately from the original benchmark.
+
+## Ledger concurrency stress test
+
+`python -m agentgate.stress` runs 16 spawned worker processes that race propose, approve, cancel, order and capture calls against 30 shared budgets of $150 on a disposable PostgreSQL 18.1 cluster (SCRAM auth, local, shared Windows laptop). Each run is 1,600 operations. It then checks the ledger: no budget overspent, no approval lost, phantom or duplicated, and ledger captures equal client receipts. A mutation run (`--unsafe-no-lock`) removes the advisory locks inside the workers, to show the check can fail.
+
+| Run (seeds 7, 8, 9; median) | ops/s | approve p50 ms | approve p95 ms | invariants |
+|---|---|---|---|---|
+| Per-transaction connection (before) | 19.2 | 517.9 | 682.5 | all passed |
+| Pooled, 8 idle per process (after) | 98.3 | 99.1 | 134.1 | all passed |
+| Same code, pooling off (control) | 27.0 | 295.1 | 644.6 | all passed |
+| No locks, unpooled (seed 7) | 22.8 | 388.1 | 720.2 | 2 overspent budgets |
+| No locks, pooled (seed 7) | 1466.5 | 5.3 | 12.0 | 9 overspent budgets |
+
+Reports: `backend/reports/ledger-stress/*.json`. Limits: one machine, a simulated payment provider, a synthetic workload and no PayPal calls. Other jobs shared the machine, and the pooling-off control ran faster than the first baseline, so treat the speedup as roughly 4x to 5x rather than an exact figure.
