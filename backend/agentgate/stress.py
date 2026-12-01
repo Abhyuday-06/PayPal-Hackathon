@@ -8,6 +8,7 @@ dedicated, disposable test database: it creates and drops its own schema.
     python -m agentgate.stress --database-url URL --output report.json
 """
 import argparse
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import datetime, timezone
 import json
@@ -44,9 +45,11 @@ def _worker(target, index, mandate_ids, ops, seed, unsafe_no_lock, pool_size, ba
     records = []
     barrier.wait(120)
     started = time.time()
-    for _ in range(ops):
+    for op in range(ops):
         op_start = time.perf_counter()
-        record = {"mandate_id": rng.choice(mandate_ids), "proposal_id": None, "outcome": None, "approve_ms": None, "op_ms": None, "cancelled": False, "receipt_id": None}
+        # Lockstep walk: every worker spends the same slice of its ops on each budget in the
+        # same order, so all workers contend for one budget at a time, right at its limit.
+        record = {"mandate_id": mandate_ids[op * len(mandate_ids) // ops], "proposal_id": None, "outcome": None, "approve_ms": None, "op_ms": None, "cancelled": False, "receipt_id": None}
         agent, sku = rng.choice(AGENTS), rng.choice(SKUS)
         try:
             p = gate.propose(agent, [{"sku": sku, "quantity": 1}], mandate_id=record["mandate_id"])
@@ -69,7 +72,7 @@ def _worker(target, index, mandate_ids, ops, seed, unsafe_no_lock, pool_size, ba
         except GateError as exc:
             record["outcome"] = record["outcome"] or exc.code
         except Exception as exc:
-            record["error"] = type(exc).__name__
+            record["error"] = type(exc).__name__ + ": " + str(exc)[:120]
         record["op_ms"] = (time.perf_counter() - op_start) * 1000
         records.append(record)
     return {"index": index, "started": started, "ended": time.time(), "records": records}
@@ -105,7 +108,7 @@ def git_commit():
         return subprocess.run(["git", "rev-parse", "HEAD"], cwd=Path(__file__).parent, capture_output=True, text=True, timeout=10).stdout.strip() or None
     except Exception:
         return None
-def run_stress(target, workers=16, ops_per_worker=300, mandates=4, budget_cents=50000, seed=7, unsafe_no_lock=False, executor="process", label="", pool_size=None):
+def run_stress(target, workers=16, ops_per_worker=300, mandates=30, budget_cents=15000, seed=7, unsafe_no_lock=False, executor="process", label="", pool_size=None):
     if unsafe_no_lock and not is_postgres(target):
         raise ValueError("--unsafe-no-lock needs a PostgreSQL target; SQLite serialises writers itself.")
     config = {"workers": workers, "ops_per_worker": ops_per_worker, "mandates": mandates, "budget_cents": budget_cents, "seed": seed, "unsafe_no_lock": unsafe_no_lock, "executor": executor, "pool_size": pool_size if pool_size is not None else getattr(store, "POOL_SIZE", None)}
@@ -157,6 +160,7 @@ def run_stress(target, workers=16, ops_per_worker=300, mandates=4, budget_cents=
         duration_s=round(span, 3), throughput_ops_per_s=round(len(records) / span, 2) if span else None,
         approve_ms=percentiles([r["approve_ms"] for r in records if r["approve_ms"] is not None]),
         op_ms=percentiles([r["op_ms"] for r in records if r["op_ms"] is not None]),
+        error_types=dict(Counter(r["error"] for r in records if r.get("error"))),
         invariants=check_invariants(created, proposals, events, records),
     )
     if unsafe_no_lock:
@@ -167,8 +171,8 @@ def main(argv=None):
     parser.add_argument("--database-url", required=True, help="Dedicated test PostgreSQL URL (or a SQLite file path). A temporary schema is created and dropped.")
     parser.add_argument("--workers", type=int, default=16)
     parser.add_argument("--ops-per-worker", type=int, default=300)
-    parser.add_argument("--mandates", type=int, default=4)
-    parser.add_argument("--budget-cents", type=int, default=50000)
+    parser.add_argument("--mandates", type=int, default=30)
+    parser.add_argument("--budget-cents", type=int, default=15000)
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--unsafe-no-lock", action="store_true", help="Mutation check: remove the advisory locks inside workers. Expect overspends.")
     parser.add_argument("--pool-size", type=int, default=None, help="Idle PostgreSQL connections reused per worker process (0 disables).")
