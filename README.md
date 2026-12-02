@@ -37,7 +37,7 @@ The purchase mission supports goal-based planning across a small, server-owned s
 
 Recorded local benchmark: 60 trials, 12 unsafe suggestions, all 12 blocked, zero accepted policy violations, **70% task success**. Read [methodology and limits](docs/BENCHMARK.md); the small synthetic dataset is not a production fraud evaluation.
 
-A separate recorded evaluation of the guided recording mission covers six cases each on Gemma and Qwen: **5/6 and 6/6 expected carts matched**, respectively; 34 model attempts in total and zero policy-violating suggestions accepted. These are different evaluations and should not be combined into one accuracy claim. The multi-category mission mode is newer and has not yet received its own task-success evaluation. New local missions use Qwen based on this limited comparison.
+A separate recorded evaluation of the guided recording mission covers six cases each on Gemma and Qwen: **5/6 and 6/6 expected carts matched**, respectively; 34 model attempts in total and zero policy-violating suggestions accepted. These are different evaluations and should not be combined into one accuracy claim. On eight synthetic multi-category cases (one run each, local Ollama, `reports/catalog-mission-evaluation.json`), Qwen matched **7/8** expected carts and Gemma **5/8**, with 0 policy-violating carts accepted for either model; the oracle flagged 3 (Qwen) and 4 (Gemma) individual unsafe suggestions, all stopped by the gate. The hosted Vertex run was not completed (see docs/BENCHMARK.md). New local missions use Qwen based on this limited comparison.
 
 This is a single-owner sandbox prototype, with test money and a small owned storefront. [Threat model](docs/THREAT_MODEL.md) explains its boundaries.
 
@@ -98,7 +98,7 @@ npm.cmd run typecheck
 npm.cmd run build
 ```
 
-Set `TEST_DATABASE_URL` to a dedicated test PostgreSQL database to include integration coverage. Tests create unique temporary schemas and drop only those schemas. GitHub Actions provisions PostgreSQL 17. Tests force simulation and an isolated API ledger; they never capture PayPal money or use the user's real credentials. To reproduce the ledger stress test against a dedicated database: `python -m agentgate.stress --database-url $TEST_DATABASE_URL --workers 16 --ops-per-worker 100 --pool-size 8 --output stress.json`.
+The suite collects 72 tests locally (67 pass, 5 skip without PostgreSQL) and 113 with `TEST_DATABASE_URL` set (108 pass, 5 skip), measured on 2026-12-02. Set `TEST_DATABASE_URL` to a dedicated test PostgreSQL database to include integration coverage. Tests create unique temporary schemas and drop only those schemas. GitHub Actions provisions PostgreSQL 17. Tests force simulation and an isolated API ledger; they never capture PayPal money or use the user's real credentials. To reproduce the ledger stress test against a dedicated database: `python -m agentgate.stress --database-url $TEST_DATABASE_URL --workers 16 --ops-per-worker 100 --pool-size 8 --output stress.json`.
 
 ## Demo and deployment
 
