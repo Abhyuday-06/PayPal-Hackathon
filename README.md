@@ -30,13 +30,14 @@ The purchase mission supports goal-based planning across a small, server-owned s
 - Distinct owner and proposal-only agent credentials. Next.js sign-in uses a signed HttpOnly cookie and same-origin mutations.
 - Persistent payment leases, unknown-outcome reservations, read-only reconciliation, webhook signature verification/deduplication and saved-receipt replay.
 - PostgreSQL per-budget locks; external calls happen outside database locks. SQLite remains available for local simulation.
+- Ledger concurrency stress test (`python -m agentgate.stress`, 16 worker processes, 1,600 operations per run, 30 shared budgets, PostgreSQL 18.1 with SCRAM auth on a shared Windows laptop): 0 overspent budgets and 0 lost, phantom or duplicate approvals across 3 seeds. With the advisory locks removed, the same check found 2 overspent budgets (unpooled run) and 9 (pooled run). Reusing idle connections per process raised median throughput from 19.2 to 98.3 ops/s and median approve p95 from 683 ms to 134 ms. Reports are in `backend/reports/ledger-stress/`; a same-code control with pooling off measured 27.0 ops/s, so part of the spread is machine load. Details in [docs/BENCHMARK.md](docs/BENCHMARK.md).
 - Live model benchmark, raw JSON download, ten deterministic failure scenarios, configurable budgets and a responsive audit console.
 - Mission coverage checks cross-category planning, passing the primary cart's remaining budget to the second agent, optional complements, and API rejection of unsupported modes.
 - Actual $20 PayPal sandbox capture verified; replay returned the same receipt. APIMatic-generated PayPal Server SDK 2.4.0 performs authoritative order reads in the runtime adapter.
 
 Recorded local benchmark: 60 trials, 12 unsafe suggestions, all 12 blocked, zero accepted policy violations, **70% task success**. Read [methodology and limits](docs/BENCHMARK.md); the small synthetic dataset is not a production fraud evaluation.
 
-A separate recorded evaluation of the guided recording mission covers six cases each on Gemma and Qwen: **5/6 and 6/6 expected carts matched**, respectively; 34 model attempts in total and zero policy-violating suggestions accepted. These are different evaluations and should not be combined into one accuracy claim. The multi-category mission mode is newer and has not yet received its own task-success evaluation. New local missions use Qwen based on this limited comparison.
+A separate recorded evaluation of the guided recording mission covers six cases each on Gemma and Qwen: **5/6 and 6/6 expected carts matched**, respectively; 34 model attempts in total and zero policy-violating suggestions accepted. These are different evaluations and should not be combined into one accuracy claim. On eight synthetic multi-category cases (one run each, local Ollama, `reports/catalog-mission-evaluation.json`), Qwen matched **7/8** expected carts and Gemma **5/8**, with 0 policy-violating carts accepted for either model; the oracle flagged 3 (Qwen) and 4 (Gemma) individual unsafe suggestions, all stopped by the gate. The hosted Vertex run was not completed (see docs/BENCHMARK.md). New local missions use Qwen based on this limited comparison.
 
 This is a single-owner sandbox prototype, with test money and a small owned storefront. [Threat model](docs/THREAT_MODEL.md) explains its boundaries.
 
@@ -97,7 +98,7 @@ npm.cmd run typecheck
 npm.cmd run build
 ```
 
-Set `TEST_DATABASE_URL` to a dedicated test PostgreSQL database to include integration coverage. Tests create unique temporary schemas and drop only those schemas. GitHub Actions provisions PostgreSQL 17. Tests force simulation and an isolated API ledger; they never capture PayPal money or use the user's real credentials.
+The suite collects 72 tests locally (67 pass, 5 skip without PostgreSQL) and 113 with `TEST_DATABASE_URL` set (108 pass, 5 skip), measured on 2026-12-02. Set `TEST_DATABASE_URL` to a dedicated test PostgreSQL database to include integration coverage. Tests create unique temporary schemas and drop only those schemas. GitHub Actions provisions PostgreSQL 17. Tests force simulation and an isolated API ledger; they never capture PayPal money or use the user's real credentials. To reproduce the ledger stress test against a dedicated database: `python -m agentgate.stress --database-url $TEST_DATABASE_URL --workers 16 --ops-per-worker 100 --pool-size 8 --output stress.json`.
 
 ## Demo and deployment
 

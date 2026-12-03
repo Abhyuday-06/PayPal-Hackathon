@@ -23,6 +23,8 @@ def gate(tmp_path, request):
         scoped = url + ("&" if "?" in url else "?") + urlencode({"options": "-c search_path=" + schema}, quote_via=quote)
         yield Gateway(scoped, SimulatedPayments())
     finally:
+        from agentgate import store
+        store.close_idle()
         with psycopg.connect(url, autocommit=True) as conn:
             conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
 
